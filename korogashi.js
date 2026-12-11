@@ -1,7 +1,9 @@
 (function(){
 'use strict';
 const ref='ekgislctkribtztazvsd';
-const tracks='札幌 函館 福島 新潟 東京 中山 中京 京都 阪神 小倉'.split(' ');
+const centralTracks='札幌 函館 福島 新潟 東京 中山 中京 京都 阪神 小倉'.split(' ');
+const localTracks='帯広 門別 盛岡 水沢 浦和 船橋 大井 川崎 金沢 笠松 名古屋 園田 姫路 高知 佐賀'.split(' ');
+const trackGroups=[['JRA',centralTracks],['地方競馬',localTracks]];
 const reasons={goal:'目標達成',miss:'不的中',manual:'任意終了'};
 const $=s=>document.querySelector(s);
 const main=$('main'), msg=$('#message'), dialog=$('dialog'), form=$('form');
@@ -32,10 +34,10 @@ function replay({initial,goal,races}){
 }
 function stats(){
   const all=records.flatMap(c=>c.races);
-  return `<section><h2>競馬場別集計</h2><table><thead><tr><th>競馬場</th><th>購入回数</th><th>的中回数</th><th>的中率</th></tr></thead><tbody>${tracks.map(t=>{
+  return trackGroups.map(([name,tracks])=>`<section><h2>${name} 競馬場別集計</h2><table><thead><tr><th>競馬場</th><th>購入回数</th><th>的中回数</th><th>的中率</th></tr></thead><tbody>${tracks.map(t=>{
     const races=all.filter(r=>r.track===t), hits=races.filter(r=>r.odds).length;
     return `<tr><td>${t}</td><td>${races.length}</td><td>${hits}</td><td>${races.length?(100*hits/races.length).toFixed(1)+'%':'—'}</td></tr>`;
-  }).join('')}</tbody></table></section>`;
+  }).join('')}</tbody></table></section>`).join('');
 }
 const action=(name,title,i='')=>`<button type="button" data-action="${name}" data-index="${i}" class="${name==='add'?'primary':name.startsWith('delete')?'danger':''}">${title}</button>`;
 const field=(title,value)=>`<div><small>${title}</small><b>${value}</b></div>`;
@@ -92,9 +94,12 @@ function options(list,value){
 function raceForm(r){
   let last;
   try{last=localStorage.getItem(lastKey())}catch{}
+  const selectedTrack=r?.track??last??records[0]?.races.at(-1)?.track;
+  const trackOptions=trackGroups.map(([name,tracks])=>
+    `<optgroup label="${name}">${options(tracks,selectedTrack)}</optgroup>`).join('');
   return `<h2>${r?'レースを編集':'レース結果を記録'}</h2>
   <label>日付<input required type="date" name="day" max="${today()}" value="${r?.day??today()}"></label>
-  <div class="grid"><label>競馬場<select name="track">${options(tracks,r?.track??last??records[0]?.races.at(-1)?.track)}</select></label>
+  <div class="grid"><label>競馬場<select name="track">${trackOptions}</select></label>
   <label>レース番号<select name="number">${options(Array.from({length:12},(_,i)=>i+1+'R'),r?.number+'R')}</select></label></div>
   <div class="grid"><label>購入金額（100円単位）<input required name="stake" inputmode="numeric" pattern="[0-9]+" value="${r?.stake??''}"></label>
   <label>結果<select name="result" required><option value="">選択してください</option>${options(['的中','不的中'],r?(r.odds?'的中':'不的中'):'')}</select></label></div>

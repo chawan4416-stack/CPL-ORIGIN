@@ -53,8 +53,8 @@ with sync_playwright() as pw:
   def race(hit):
    click('レース結果を記録');fits()
    fill('day','2025-05-01' if hit else '2025-05-08')
-   if not hit: assert p.input_value('[name=track]')=='東京'
-   p.select_option('[name=track]','東京' if hit else '中山')
+   if not hit: assert p.input_value('[name=track]')=='大井'
+   p.select_option('[name=track]','大井' if hit else '中山')
    assert p.input_value('[name=ticket]')=='複勝'
    if hit:
     for amount in (1000,1000,1000,100,100):p.locator(f'[data-field=stake] [data-amount="{amount}"]').click()
@@ -72,12 +72,12 @@ with sync_playwright() as pw:
   p.reload();race(False);fits()
   assert '9,160円' in p.inner_text('summary')
   click('集計');fits()
-  assert p.locator('tbody tr').count()==10 and p.inner_text('tbody').count('—')==8
+  assert p.locator('tbody tr').count()==25 and ' '.join(p.locator('tbody').all_inner_texts()).count('—')==23
   click('過去の履歴');p.locator('summary').click();click('編集')
   p.select_option('[name=result]','的中');set_odds();click('保存する')
   assert '20,660円' in p.inner_text('summary') and '目標達成' in p.inner_text('summary')
   click('削除');assert '14,160円' in p.inner_text('summary')
-  click('集計');assert p.inner_text('tbody').count('—')==9
+  click('集計');assert ' '.join(p.locator('tbody').all_inner_texts()).count('—')==24
   click('過去の履歴');p.locator('summary').click();click('記録全体を削除')
   click('実践記録');start();click('任意終了');assert '任意終了' in p.inner_text('summary')
   click('実践記録');start();p.evaluate("sessionStorage.fail=1");race(True)
