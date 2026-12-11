@@ -1,0 +1,50 @@
+:root{color-scheme:dark;background:#0b0b0b;color:#f5f5f5;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+body{max-width:600px;margin:auto;padding:max(6px,env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{height:44px}header>*{flex:1}header b{text-align:right;letter-spacing:.14em}
+h1,h2,h3,p{margin:0}h1{text-align:center;font-size:19px}h2{font-size:18px;margin-bottom:8px}h3{font-size:16px}
+nav{background:#171a19;border-radius:14px;padding:4px;gap:2px;margin-bottom:8px}
+a,button,input,select,summary{touch-action:manipulation;cursor:pointer}
+a{color:#b7ddc9;text-decoration:none;padding:10px 0}
+button,input,select{color:inherit;border:1px solid #404944;font:inherit;border-radius:11px;background:#101311;min-height:44px;padding:9px 10px}
+button{font-weight:650;background:#1c2520}
+nav button{border:0;background:none;flex:1;font-size:14px;padding:6px 0;color:#b1b8b4}
+[aria-current=true]{background:#28523e;color:white}
+button.primary{background:#295d46;border-color:#638e79;width:100%;margin-top:10px;min-height:46px;font-size:16px}
+section,details,dialog{background:#151816;border:1px solid #303b34;border-radius:18px;padding:12px;margin:8px 0}
+.hero{background:linear-gradient(135deg,#19382a,#111c17);border-color:#385747}
+strong{display:block;font-size:clamp(30px,9vw,43px);letter-spacing:-.035em;margin-bottom:10px}
+progress{display:block;width:100%;height:9px;accent-color:#8edcb3;margin:5px 0 9px;border:0;border-radius:9px;overflow:hidden}
+progress::-webkit-progress-bar{background:#364840}progress::-webkit-progress-value{background:#8edcb3;border-radius:9px}
+small,label,.muted,th{color:#b6c6bc;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.grid b{display:block;font-size:17px}
+label{display:block;margin-top:6px}
+input,select{display:block;width:100%;max-width:100%;margin-top:5px;font-size:16px;color:#fff;height:44px}
+input[type=date]{appearance:none;text-align:left}
+[hidden],p:empty{display:none}
+article,.actions{border-top:1px solid #344039;margin-top:8px;padding-top:8px}
+.actions button,article button,#cancel{background:transparent;border:none;color:#b5deca;min-height:44px}
+button.danger,[role=alert],.miss{color:#ffa99c}
+.hit{color:#91e2b6}
+summary{padding:5px 0}summary b{float:right}
+table{width:100%;border-collapse:collapse;text-align:right}
+th,td{text-align:right;padding:7px 2px;border-bottom:1px solid #2b352f}
+th:first-child,td:first-child{text-align:left}
+dialog{width:min(94vw,430px);margin:auto;max-height:90dvh;color:inherit}
+dialog::backdrop{background:#000a}
+#cancel{width:100%}
+[role=alert],#message{margin:10px 0}
+
+#odds{margin:8px 0 0;padding:0;border:0}
+#odds legend{font-size:13px;color:#b6c6bc}
+#odds-value{font-size:22px;font-weight:700;color:#a3e5c3}
+#odds-expand{border:0;background:transparent;color:#b5deca;font-size:13px}
+.odds-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+#odds-range{margin:0;padding:0;accent-color:#8edcb3;touch-action:pan-y}
+
+.amount-buttons{display:flex;gap:4px;margin-top:3px}
+.amount-buttons button{flex:1;padding:4px 1px;font-size:13px;min-height:44px;color:#c7e5d4}
+.ticket{display:flex;gap:12px;align-items:center}
+.ticket select{width:auto;flex:1;margin:0}

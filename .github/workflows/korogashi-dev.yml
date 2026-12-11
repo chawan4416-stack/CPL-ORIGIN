@@ -1,0 +1,26 @@
+name: CPL DEV mobile test
+on:
+  push:
+    branches: [dev/korogashi-records]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check routing and run offline browser fixtures
+        run: |
+          node ops/build-pages-artifact.mjs "$RUNNER_TEMP/formal-test"
+          mkdir -p "$RUNNER_TEMP/dev/supabase"
+          cp -r assets "$RUNNER_TEMP/dev/"
+          printf '%s\n' 'window.CPL_SUPABASE_URL="https://kczisspagwqzdvaeemir.supabase.co";window.CPL_SUPABASE_KEY="sb_publishable_mock";' > "$RUNNER_TEMP/dev/supabase/config.js"
+          node ops/build-korogashi-dev.mjs "$RUNNER_TEMP/dev"
+          python -m venv "$RUNNER_TEMP/testenv"
+          source "$RUNNER_TEMP/testenv/bin/activate"
+          pip install playwright==1.56.0
+          python -m http.server 8777 --bind 127.0.0.1 -d "$RUNNER_TEMP/dev" &
+          BROWSER_PATH=$(which google-chrome) python tests/korogashi_mobile.py
