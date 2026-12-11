@@ -80,9 +80,16 @@ function raceForm(r){
   <label>日付<input required type="date" name="day" max="${today()}" value="${r?.day??today()}"></label>
   <div class="grid"><label>競馬場<select name="track">${options(tracks,r?.track??last??records[0]?.races.at(-1)?.track)}</select></label>
   <label>レース番号<select name="number">${options(Array.from({length:12},(_,i)=>i+1+'R'),r?.number+'R')}</select></label></div>
-  <label>購入金額（円・100円単位）<input required name="stake" inputmode="numeric" pattern="[0-9]+" value="${r?.stake??''}"></label>
-  <label>結果<select name="result" required><option value="">選択してください</option>${options(['的中','不的中'],r?(r.odds?'的中':'不的中'):'')}</select></label>
-  <label id="odds">確定複勝オッズ（倍）<input name="odds" inputmode="decimal" pattern="[0-9]+([.][0-9])?" value="${r?.odds?(r.odds/10).toFixed(1):''}"></label>
+  <div class="grid"><label>購入金額（100円単位）<input required name="stake" inputmode="numeric" pattern="[0-9]+" value="${r?.stake??''}"></label>
+  <label>結果<select name="result" required><option value="">選択してください</option>${options(['的中','不的中'],r?(r.odds?'的中':'不的中'):'')}</select></label></div>
+  <fieldset id="odds" hidden><legend>確定複勝オッズ</legend>
+    <div class="row"><output for="odds-range" id="odds-value"></output>
+    <button type="button" id="odds-expand">範囲を広げる</button></div>
+    <div class="odds-controls">
+      <button type="button" id="odds-down" aria-label="0.1倍下げる">−</button>
+      <input type="range" id="odds-range" name="odds" aria-label="確定複勝オッズ" min="0.9" max="${Math.max(10,r?.odds/10||0)}" step="0.1" value="${r?.odds?r.odds/10:0.9}">
+      <button type="button" id="odds-up" aria-label="0.1倍上げる">＋</button>
+    </div></fieldset>
   <button class="primary">保存する</button>`;
 }
 function warn(message){
@@ -168,6 +175,30 @@ main.onclick=e=>{
   form.innerHTML=race?raceForm(c.races[i]):settings(c);
   if(race){
     const result=form.elements.result;
+    const slider=form.elements.odds;
+    const display=$('#odds-value');
+    const expand=$('#odds-expand');
+    function updateOdds(){
+      const value=slider.valueAsNumber;
+      const label=value<1?'未選択':value.toFixed(1)+'倍';
+      display.textContent=label;
+      slider.setAttribute('aria-valuetext',label);
+      slider.setCustomValidity(value<1?'確定複勝オッズを選んでください。':'');
+      $('#odds-down').disabled=value<=1;
+      expand.textContent=Number(slider.max).toLocaleString('ja-JP')+'倍まで ▸ 拡大';
+    }
+    slider.oninput=updateOdds;
+    expand.onclick=()=>{
+      slider.max=String(Math.min(Number.MAX_SAFE_INTEGER/10,Number(slider.max)*10));
+      updateOdds();
+    };
+    $('#odds-up').onclick=()=>{
+      if(slider.valueAsNumber===Number(slider.max))expand.onclick();
+      slider.stepUp();
+      updateOdds();
+    };
+    $('#odds-down').onclick=()=>{slider.stepDown();updateOdds()};
+    updateOdds();
     result.onchange=()=>{
       $('#odds').hidden=result.value!=='的中';
       form.elements.odds.required=!$('#odds').hidden;

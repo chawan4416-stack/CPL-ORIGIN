@@ -39,6 +39,12 @@ with sync_playwright() as pw:
   def click(t): p.get_by_text(t,exact=True).first.click()
   def fill(n,v): p.fill('[name='+n+']',str(v))
   def fits(): assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll("dialog[open],section,details")].every(e=>e.scrollWidth<=e.clientWidth+1)')
+  def set_odds():
+   slider=p.locator('#odds-range')
+   slider.focus()
+   slider.press('Home')
+   for _ in range(14): slider.press('ArrowRight')
+   assert p.inner_text('#odds-value')=='2.3倍'
   def start():
    fill('initial',10000);fill('goal',20000);click('開始する')
   def race(hit):
@@ -49,7 +55,7 @@ with sync_playwright() as pw:
    fill('stake',3200 if hit else 5000)
    p.select_option('[name=result]','的中' if hit else '不的中')
    assert p.is_visible('#odds')==hit
-   if hit:fill('odds','2.3')
+   if hit:set_odds()
    click('保存する')
   assert p.eval_on_selector_all('.home-entry','es=>es.map(e=>e.offsetHeight)')==[56,56]
   assert p.is_visible('#course-guide') and p.eval_on_selector('.home-visual','e=>e.naturalWidth>0')
@@ -61,7 +67,7 @@ with sync_playwright() as pw:
   click('集計');fits()
   assert p.locator('tbody tr').count()==10 and p.inner_text('tbody').count('—')==8
   click('過去の履歴');p.locator('summary').click();click('編集')
-  p.select_option('[name=result]','的中');fill('odds','2.3');click('保存する')
+  p.select_option('[name=result]','的中');set_odds();click('保存する')
   assert '20,660円' in p.inner_text('summary') and '目標達成' in p.inner_text('summary')
   click('削除');assert '14,160円' in p.inner_text('summary')
   click('集計');assert p.inner_text('tbody').count('—')==9
