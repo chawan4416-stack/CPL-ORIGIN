@@ -1,0 +1,202 @@
+(function(){
+'use strict';
+const ref='ekgislctkribtztazvsd';
+const tracks='札幌 函館 福島 新潟 東京 中山 中京 京都 阪神 小倉'.split(' ');
+const reasons={goal:'目標達成',miss:'不的中',manual:'任意終了'};
+const $=s=>document.querySelector(s);
+const main=$('main'), msg=$('#message'), dialog=$('dialog'), form=$('form');
+const tabs=[...document.querySelectorAll('nav button')];
+const yen=n=>n.toLocaleString('ja-JP')+'円';
+const profit=n=>(n>0?'+':'')+yen(n);
+const today=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
+let db,uid,records=[],tab=0,busy=false,ready=false,expanded;
+const table=()=>db.from('korogashi_challenges');
+const lastKey=()=>`korogashi-${ref}-${uid}`;
+function replay({initial,goal,races}){
+  let balance=initial, reason=null;
+  const seen=new Set();
+  const lines=races.map((r,i)=>{
+    const key=[r.day,r.track,r.number].join('/');
+    if(seen.has(key)) throw Error('このレースは登録済みです。');
+    seen.add(key);
+    if(reason) throw Error('終了条件の後に記録があります。後続レースを先に修正してください。');
+    if(r.stake>balance) throw Error(`${i+1}件目の購入金額が資金を超えています。`);
+    const payout=r.stake/10*(r.odds??0);
+    balance=balance-r.stake+payout;
+    if(!Number.isSafeInteger(balance)) throw Error('金額が大きすぎます。');
+    if(!r.odds) reason='miss';
+    else if(balance>=goal) reason='goal';
+    return {...r,payout,balance};
+  });
+  return {balance,lines,reason};
+}
+function stats(){
+  const all=records.flatMap(c=>c.races);
+  return `<section><h2>競馬場別集計</h2><table><thead><tr><th>競馬場</th><th>購入回数</th><th>的中回数</th><th>的中率</th></tr></thead><tbody>${tracks.map(t=>{
+    const races=all.filter(r=>r.track===t), hits=races.filter(r=>r.odds).length;
+    return `<tr><td>${t}</td><td>${races.length}</td><td>${hits}</td><td>${races.length?(100*hits/races.length).toFixed(1)+'%':'—'}</td></tr>`;
+  }).join('')}</tbody></table></section>`;
+}
+const action=(name,title,i='')=>`<button type="button" data-action="${name}" data-index="${i}" class="${name==='add'?'primary':name.startsWith('delete')?'danger':''}">${title}</button>`;
+const field=(title,value)=>`<div><small>${title}</small><b>${value}</b></div>`;
+function card(c){
+  const {balance,lines}=replay(c);
+  const percent=Math.min(100,Math.floor(balance/c.goal*1000)/10);
+  const hits=lines.filter(r=>r.odds).length;
+  const summary=`<div class="grid">${field('開始資金',yen(c.initial))}${field('利益',profit(balance-c.initial))}${field('目標金額',yen(c.goal))}${field('連続的中',hits+'回')}</div>`;
+  const history=`<h3>レース履歴 ・ ${lines.length}件</h3>${lines.map((r,i)=>`<article>
+    <div class="row"><b>${r.day}　${r.track} ${r.number}R</b><b class="${r.odds?'hit':'miss'}">${r.odds?'的中 '+(r.odds/10).toFixed(1)+'倍':'不的中'}</b></div>
+    <p class="muted">購入 ${yen(r.stake)}　払戻 ${yen(r.payout)}</p>
+    <p>収支 ${profit(r.payout-r.stake)}　資金 ${yen(r.balance)}</p>
+    ${action('edit','編集',i)}${action('deleteRace','削除',i)}</article>`).reverse().join('')}`;
+  const controls=`<div class="actions row">${action('settings','設定を編集')}${action('deleteAll','記録全体を削除')}</div>`;
+  if(c.ended) return `<details data-id="${c.id}" ${expanded===c.id?'open':''}><summary><b>${reasons[c.reason]}</b><small>${c.started} 〜 ${c.ended}</small><p>最終資金 ${yen(balance)}</p></summary>${summary}${controls}${history}</details>`;
+  return `<div data-id="${c.id}"><section class="hero"><div class="row">現在資金<small>${c.started} 開始</small></div>
+    <strong>${yen(balance)}</strong><div class="row"><span>あと ${yen(c.goal-balance)}</span><b>達成率 ${percent}%</b></div>
+    <progress aria-label="目標達成率" max="100" value="${percent}"></progress>${summary}
+    ${action('add','レース結果を記録')}<div class="actions row">${action('settings','設定を編集')}${action('end','任意終了')}</div></section>
+    <section>${history}<div class="actions">${action('deleteAll','記録全体を削除')}</div></section></div>`;
+}
+function settings(c){
+  return `<h2>${c?'設定を編集':'チャレンジを開始'}</h2>
+  <label>開始資金（円）<input required inputmode="numeric" pattern="[0-9]+" name="initial" value="${c?.initial??''}"></label>
+  <label>目標金額（円）<input required inputmode="numeric" pattern="[0-9]+" name="goal" value="${c?.goal??''}"></label>
+  <button class="primary">${c?'保存する':'開始する'}</button>`;
+}
+function render(){
+  tabs.forEach((b,i)=>b.setAttribute('aria-current',String(tab===i)));
+  const current=records.find(c=>!c.ended);
+  const past=records.filter(c=>c.ended).sort((a,b)=>b.ended.localeCompare(a.ended));
+  main.innerHTML=tab===2?stats():tab===1?past.map(card).join('')||'<section>終了した記録はありません。</section>':
+    current?card(current):`<section><form>${settings()}</form></section>`;
+}
+function options(list,value){
+  return list.map(v=>`<option ${v===value?'selected':''}>${v}</option>`).join('');
+}
+function raceForm(r){
+  let last;
+  try{last=localStorage.getItem(lastKey())}catch{}
+  return `<h2>${r?'レースを編集':'レース結果を記録'}</h2>
+  <label>日付<input required type="date" name="day" max="${today()}" value="${r?.day??today()}"></label>
+  <div class="grid"><label>競馬場<select name="track">${options(tracks,r?.track??last??records[0]?.races.at(-1)?.track)}</select></label>
+  <label>レース番号<select name="number">${options(Array.from({length:12},(_,i)=>i+1+'R'),r?.number+'R')}</select></label></div>
+  <label>購入金額（円・100円単位）<input required name="stake" inputmode="numeric" pattern="[0-9]+" value="${r?.stake??''}"></label>
+  <label>結果<select name="result" required><option value="">選択してください</option>${options(['的中','不的中'],r?(r.odds?'的中':'不的中'):'')}</select></label>
+  <label id="odds">確定複勝オッズ（倍）<input name="odds" inputmode="decimal" pattern="[0-9]+([.][0-9])?" value="${r?.odds?(r.odds/10).toFixed(1):''}"></label>
+  <button class="primary">保存する</button>`;
+}
+function warn(message){
+  (dialog.open?$('dialog p'):msg).textContent=message;
+}
+function lock(value){
+  busy=value;
+  main.inert=dialog.inert=value;
+  tabs.forEach(b=>b.disabled=value);
+}
+async function refresh(){
+  const rows=[];
+  for(let i=0;;i+=100){
+    const {data,error}=await table().select('*').eq('owner_id',uid).order('created_at',{ascending:false}).order('id').range(i,i+99);
+    if(error)throw error;
+    rows.push(...data);
+    if(data.length<100)break;
+  }
+  records=rows;
+  render();
+  ready=true;
+}
+async function save(c,patch,last){
+  if(busy||!ready)return;
+  if(patch){
+    const {initial,goal}={...c,...patch};
+    if(!Number.isSafeInteger(initial)||initial<1||!Number.isSafeInteger(goal)||goal<=initial)return warn('開始資金は1円以上、目標は開始資金より大きい整数で入力してください。');
+    if(c){
+      let reason;
+      try{reason=replay({...c,...patch}).reason}catch(e){return warn(e.message)}
+      if(c.ended&&!reason&&c.reason!=='manual'&&!confirm('終了条件から外れるため、任意終了として履歴に残しますか？'))return;
+    }
+  }
+  lock(true);
+  msg.textContent='保存中…';
+  let saved;
+  try{
+    const operation=!c?table().insert({...patch,id:crypto.randomUUID()}):
+      (patch?table().update({...patch,revision:c.revision+1}):table().delete())
+      .eq('id',c.id).eq('owner_id',uid).eq('revision',c.revision);
+    const {data,error}=await operation.select().single();
+    if(error||!data)throw error;
+    saved=data;
+    if(last)try{localStorage.setItem(lastKey(),last)}catch{}
+    if(patch&&saved.ended){tab=1;expanded=saved.id}
+  }catch{
+    msg.textContent='保存結果を確認できません。最新の記録を確認してから再入力してください。';
+  }finally{
+    dialog.close();
+    if(saved)msg.textContent=!patch?'削除しました。':saved.ended?`保存しました ・ ${reasons[saved.reason]}`:'保存しました。';
+    try{await refresh()}catch{failure()}
+    lock(false);
+  }
+}
+function failure(){
+  ready=false;
+  main.innerHTML='<button onclick="location.reload()">再読み込み</button>';
+  msg.textContent='通信状態を確認し、最新の記録を読み込んでください。';
+}
+function submit(event,c,race,index){
+  event.preventDefault();
+  const v=Object.fromEntries(new FormData(event.target));
+  if(!race)return save(c,{initial:Number(v.initial),goal:Number(v.goal)});
+  const stake=Number(v.stake), odds=v.result==='的中'?Math.round(Number(v.odds)*10):null;
+  if(!Number.isSafeInteger(stake)||stake<100||stake%100)return warn('購入金額は100円単位で入力してください。');
+  if(odds!==null&&(!Number.isSafeInteger(odds)||odds<10))return warn('オッズは1.0倍以上、小数第1位までです。');
+  const races=c.races.slice();
+  races[index]={day:v.day,track:v.track,number:parseInt(v.number,10),stake,odds};
+  races.sort((a,b)=>a.day.localeCompare(b.day));
+  save(c,{races},v.track);
+}
+main.onsubmit=e=>submit(e);
+main.onclick=e=>{
+  const button=e.target.closest('[data-action]');
+  if(!button||busy)return;
+  const c=records.find(x=>x.id===button.closest('[data-id]').dataset.id);
+  const {action,index}=button.dataset;
+  const i=index===''?c.races.length:Number(index);
+  if(action==='end')return confirm('現在の資金で終了しますか？')&&save(c,{manual:true});
+  if(action==='deleteAll')return confirm('チャレンジと全レースを削除しますか？ 元に戻せません。')&&save(c,null);
+  if(action==='deleteRace')return confirm('このレースを削除しますか？')&&save(c,{races:c.races.filter((_,n)=>n!==i)});
+  const race=action!=='settings';
+  form.innerHTML=race?raceForm(c.races[i]):settings(c);
+  if(race){
+    const result=form.elements.result;
+    result.onchange=()=>{
+      $('#odds').hidden=result.value!=='的中';
+      form.elements.odds.required=!$('#odds').hidden;
+      form.elements.odds.disabled=$('#odds').hidden;
+    };
+    result.onchange();
+  }
+  form.onsubmit=event=>submit(event,c,race,i);
+  $('dialog p').textContent='';
+  dialog.showModal();
+};
+$('#cancel').onclick=()=>dialog.close();
+tabs.forEach((b,i)=>b.onclick=()=>{
+  if(ready&&!busy){tab=i;expanded=null;msg.textContent='';render()}
+});
+async function init(){
+  if(window.CPL_SUPABASE_URL!==`https://${ref}.supabase.co`||!/^sb_publishable_[\w-]+$/.test(window.CPL_SUPABASE_KEY))throw Error();
+  db=window.supabase.createClient(window.CPL_SUPABASE_URL,window.CPL_SUPABASE_KEY,
+    {auth:{storageKey:`cpl-web-${ref}-research-v1-auth`}});
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(!data.session)return location.replace('./');
+  uid=data.session.user.id;
+  db.auth.onAuthStateChange((_,s)=>{
+    if(s?.user.id!==uid){main.replaceChildren();dialog.close();location.replace('./')}
+  });
+  await refresh();
+  msg.textContent='';
+}
+window.onpageshow=e=>{if(e.persisted)location.reload()};
+init().catch(failure);
+})();

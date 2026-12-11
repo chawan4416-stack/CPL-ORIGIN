@@ -5,7 +5,7 @@
 #loginView .login-card{max-width:608px}
 #loginView .entrance-visual,#homeView .home-visual{display:block;width:100%;height:auto;max-width:100%;border-radius:16px;background:#12100e}
 #homeView .home-visual{margin:0 0 14px}
-#homeView .home-entry{display:block;min-height:54px;margin:0;padding:14px 18px;background:#1c3027;border-color:#63816e;text-align:center}
+#homeView .home-entry{display:grid;place-items:center;height:56px;margin:0 0 10px;padding:0 12px;background:#1c3027;border-color:#63816e;text-align:center}
 #homeView .home-entry small{color:#c5cec3}
 #homeView .home-entry:focus-visible{outline:2px solid #dce8d5;outline-offset:3px}
 @media(max-width:480px){#loginView .entrance-visual,#homeView .home-visual{width:calc(100% + 24px);max-width:none;margin-left:-12px;margin-right:-12px;border-radius:12px}#homeView .home-visual{margin-bottom:14px}}
@@ -50,7 +50,8 @@
 <section id="loginView" class="view center hidden"><div class="login-card"><div class="entrance-frame"><img class="entrance-visual" src="assets/cpl-login-entrance-no-button.png?v=20261002-login-3" width="2069" height="760" alt="夜のCPL研究室の入口に並ぶ馬と研究員。中央にCPLの名称" decoding="async"></div><button id="login" class="google-login" type="button"><svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.24c0-.78-.07-1.53-.2-2.24H12v4.26h5.22a4.46 4.46 0 0 1-1.94 2.93v2.43h3.14c1.84-1.69 2.93-4.18 2.93-7.38Z"/><path fill="#34A853" d="M12 21.72c2.63 0 4.84-.87 6.45-2.35l-3.14-2.43c-.87.59-1.98.94-3.31.94-2.54 0-4.7-1.72-5.47-4.03H3.3v2.5A9.73 9.73 0 0 0 12 21.72Z"/><path fill="#FBBC05" d="M6.53 13.85a5.85 5.85 0 0 1 0-3.7v-2.5H3.3a9.73 9.73 0 0 0 0 8.7l3.23-2.5Z"/><path fill="#EA4335" d="M12 6.12c1.43 0 2.72.49 3.73 1.46l2.8-2.8A9.36 9.36 0 0 0 12 2.28a9.73 9.73 0 0 0-8.7 5.37l3.23 2.5c.77-2.31 2.93-4.03 5.47-4.03Z"/></svg><span>Googleでログイン</span></button><p id="configError" class="error hidden"></p></div></section>
     <section id="homeView" class="view hidden">
       <img class="home-visual" src="assets/cpl-home-paddock.jpg?v=20261002-home-1" width="1536" height="564" alt="夜のCPL研究室とパドックを見渡す風景" decoding="async">
-      <a class="home-card research-input home-link home-entry" href="research.html"><span>適性研究・状態研究へ</span><small>CPL 研究室に入る</small></a>
+      <a class="home-card research-input home-link home-entry" href="research.html"><span>適性研究・状態研究</span></a>
+      <a class="home-card research-input home-link home-entry" href="korogashi.html"><span>転がし</span></a>
       <section id="course-guide" aria-labelledby="cpl-course-guide-title">
         <div class="heading"><h2 id="cpl-course-guide-title">内回り・外回り早見表</h2><small>JRA 芝</small></div>
         <input type="radio" name="cpl-course-track" id="cpl-course-nakayama">
