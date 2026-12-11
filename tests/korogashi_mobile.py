@@ -46,13 +46,20 @@ with sync_playwright() as pw:
    for _ in range(14): slider.press('ArrowRight')
    assert p.inner_text('#odds-value')=='2.3倍'
   def start():
-   fill('initial',10000);fill('goal',20000);click('開始する')
+   p.locator('[data-field=initial] [data-amount="10000"]').click()
+   for _ in range(2):p.locator('[data-field=goal] [data-amount="10000"]').click()
+   assert p.input_value('[name=goal]')=='20000'
+   click('開始する')
   def race(hit):
    click('レース結果を記録');fits()
    fill('day','2025-05-01' if hit else '2025-05-08')
    if not hit: assert p.input_value('[name=track]')=='東京'
    p.select_option('[name=track]','東京' if hit else '中山')
-   fill('stake',3200 if hit else 5000)
+   assert p.input_value('[name=ticket]')=='複勝'
+   if hit:
+    for amount in (1000,1000,1000,100,100):p.locator(f'[data-field=stake] [data-amount="{amount}"]').click()
+    p.select_option('[name=ticket]','ワイド')
+   else:p.locator('[data-field=stake] [data-amount="5000"]').click()
    p.select_option('[name=result]','的中' if hit else '不的中')
    assert p.is_visible('#odds')==hit
    if hit:set_odds()

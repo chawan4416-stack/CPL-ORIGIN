@@ -43,3 +43,8 @@ dialog::backdrop{background:#000a}
 #odds-expand{border:0;background:transparent;color:#b5deca;font-size:13px}
 .odds-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
 #odds-range{margin:0;padding:0;accent-color:#8edcb3;touch-action:pan-y}
+
+.amount-buttons{display:flex;gap:4px;margin-top:3px}
+.amount-buttons button{flex:1;padding:4px 1px;font-size:13px;min-height:44px;color:#c7e5d4}
+.ticket{display:flex;gap:12px;align-items:center}
+.ticket select{width:auto;flex:1;margin:0}

@@ -46,7 +46,7 @@ function card(c){
   const summary=`<div class="grid">${field('開始資金',yen(c.initial))}${field('利益',profit(balance-c.initial))}${field('目標金額',yen(c.goal))}${field('連続的中',hits+'回')}</div>`;
   const history=`<h3>レース履歴 ・ ${lines.length}件</h3>${lines.map((r,i)=>`<article>
     <div class="row"><b>${r.day}　${r.track} ${r.number}R</b><b class="${r.odds?'hit':'miss'}">${r.odds?'的中 '+(r.odds/10).toFixed(1)+'倍':'不的中'}</b></div>
-    <p class="muted">購入 ${yen(r.stake)}　払戻 ${yen(r.payout)}</p>
+    <p class="muted">${r.ticket??'複勝'}　購入 ${yen(r.stake)}　払戻 ${yen(r.payout)}</p>
     <p>収支 ${profit(r.payout-r.stake)}　資金 ${yen(r.balance)}</p>
     ${action('edit','編集',i)}${action('deleteRace','削除',i)}</article>`).reverse().join('')}`;
   const controls=`<div class="actions row">${action('settings','設定を編集')}${action('deleteAll','記録全体を削除')}</div>`;
@@ -57,10 +57,26 @@ function card(c){
     ${action('add','レース結果を記録')}<div class="actions row">${action('settings','設定を編集')}${action('end','任意終了')}</div></section>
     <section>${history}<div class="actions">${action('deleteAll','記録全体を削除')}</div></section></div>`;
 }
+function amountButtons(name, increments){
+  const buttons=increments.map(([value,label])=>
+    `<button type="button" data-amount="${value}">${label}</button>`).join('');
+  return `<div class="amount-buttons" data-field="${name}">${buttons}<button type="button" data-amount="0">クリア</button></div>`;
+}
+function applyAmount(event){
+  const button=event.target.closest('button[data-amount]');
+  if(!button)return false;
+  const input=button.form.elements.namedItem(button.parentElement.dataset.field);
+  const increment=Number(button.dataset.amount);
+  const next=increment===0?0:Number(input.value)+increment;
+  if(Number.isSafeInteger(next))input.value=next===0?'':String(next);
+  return true;
+}
 function settings(c){
   return `<h2>${c?'設定を編集':'チャレンジを開始'}</h2>
   <label>開始資金（円）<input required inputmode="numeric" pattern="[0-9]+" name="initial" value="${c?.initial??''}"></label>
+  ${amountButtons('initial',[[100,'＋100'],[1000,'＋1,000'],[10000,'＋1万']])}
   <label>目標金額（円）<input required inputmode="numeric" pattern="[0-9]+" name="goal" value="${c?.goal??''}"></label>
+  ${amountButtons('goal',[[1000,'＋1,000'],[10000,'＋1万'],[100000,'＋10万']])}
   <button class="primary">${c?'保存する':'開始する'}</button>`;
 }
 function render(){
@@ -82,12 +98,14 @@ function raceForm(r){
   <label>レース番号<select name="number">${options(Array.from({length:12},(_,i)=>i+1+'R'),r?.number+'R')}</select></label></div>
   <div class="grid"><label>購入金額（100円単位）<input required name="stake" inputmode="numeric" pattern="[0-9]+" value="${r?.stake??''}"></label>
   <label>結果<select name="result" required><option value="">選択してください</option>${options(['的中','不的中'],r?(r.odds?'的中':'不的中'):'')}</select></label></div>
-  <fieldset id="odds" hidden><legend>確定複勝オッズ</legend>
+  ${amountButtons('stake',[[100,'＋100'],[1000,'＋1,000'],[5000,'＋5,000'],[10000,'＋1万']])}
+  <label class="ticket">券種<select name="ticket">${options(['複勝','単勝','馬連','ワイド'],r?.ticket??'複勝')}</select></label>
+  <fieldset id="odds" hidden><legend>確定オッズ</legend>
     <div class="row"><output for="odds-range" id="odds-value"></output>
     <button type="button" id="odds-expand">範囲を広げる</button></div>
     <div class="odds-controls">
       <button type="button" id="odds-down" aria-label="0.1倍下げる">−</button>
-      <input type="range" id="odds-range" name="odds" aria-label="確定複勝オッズ" min="0.9" max="${Math.max(10,r?.odds/10||0)}" step="0.1" value="${r?.odds?r.odds/10:0.9}">
+      <input type="range" id="odds-range" name="odds" aria-label="確定オッズ" min="0.9" max="${Math.max(10,r?.odds/10||0)}" step="0.1" value="${r?.odds?r.odds/10:0.9}">
       <button type="button" id="odds-up" aria-label="0.1倍上げる">＋</button>
     </div></fieldset>
   <button class="primary">保存する</button>`;
@@ -157,12 +175,14 @@ function submit(event,c,race,index){
   if(!Number.isSafeInteger(stake)||stake<100||stake%100)return warn('購入金額は100円単位で入力してください。');
   if(odds!==null&&(!Number.isSafeInteger(odds)||odds<10))return warn('オッズは1.0倍以上、小数第1位までです。');
   const races=c.races.slice();
-  races[index]={day:v.day,track:v.track,number:parseInt(v.number,10),stake,odds};
+  races[index]={day:v.day,track:v.track,number:parseInt(v.number,10),stake,odds,ticket:v.ticket??'複勝'};
   races.sort((a,b)=>a.day.localeCompare(b.day));
   save(c,{races},v.track);
 }
 main.onsubmit=e=>submit(e);
+form.onclick=applyAmount;
 main.onclick=e=>{
+  if(applyAmount(e))return;
   const button=e.target.closest('[data-action]');
   if(!button||busy)return;
   const c=records.find(x=>x.id===button.closest('[data-id]').dataset.id);
@@ -183,7 +203,7 @@ main.onclick=e=>{
       const label=value<1?'未選択':value.toFixed(1)+'倍';
       display.textContent=label;
       slider.setAttribute('aria-valuetext',label);
-      slider.setCustomValidity(value<1?'確定複勝オッズを選んでください。':'');
+      slider.setCustomValidity(value<1?'確定オッズを選んでください。':'');
       $('#odds-down').disabled=value<=1;
       expand.textContent=Number(slider.max).toLocaleString('ja-JP')+'倍まで ▸ 拡大';
     }
