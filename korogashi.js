@@ -175,7 +175,7 @@ main.onclick=e=>{
   form.innerHTML=race?raceForm(c.races[i]):settings(c);
   if(race){
     const result=form.elements.result;
-    const slider=form.elements.odds;
+    const slider=$('#odds-range');
     const display=$('#odds-value');
     const expand=$('#odds-expand');
     function updateOdds(){
@@ -201,8 +201,7 @@ main.onclick=e=>{
     updateOdds();
     result.onchange=()=>{
       $('#odds').hidden=result.value!=='的中';
-      form.elements.odds.required=!$('#odds').hidden;
-      form.elements.odds.disabled=$('#odds').hidden;
+      slider.disabled=$('#odds').hidden;
     };
     result.onchange();
   }
